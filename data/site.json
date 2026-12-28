@@ -3,8 +3,10 @@
   "name": "Anna Carreras",
   "description": "generative art && interactive installations",
   "url": null,
+  "email": "hola@annacarreras.com",
   "social": {
-    "X": "https://x.com/carreras_anna"
+    "X": "https://x.com/carreras_anna",
+    "GitHub": "https://github.com/acarreras"
   },
   "lists": {
     "work": {

@@ -21,9 +21,12 @@ work/<slug>/project.json  un proyecto (schema/project.json dice qué lleva)
 work/<slug>/img/          1.webp, 2.webp… (fotos, imgToWeb) y N.webm + N.poster.webp (vídeos, videoToWeb)
 index.html                la plantilla, y con Live Server la vista previa
 js/paginas.js             datos → HTML de cada página; lo usan el build y la vista previa
-js/app.js                 navega sin recargar (el fondo sigue) y, sin build, pinta desde los JSON
-js/fondo.js               el dibujo del fondo; cada página, su semilla
-build/build.mjs           valida, mide las fotos, og 1200×630 y escribe dist/
+js/datos.js               lee y revisa los JSON y las fotos; lo usan el build y la vista previa
+js/app.js                 navega sin recargar (el fondo sigue)
+js/previa.js              la vista previa: sin build, pinta desde los JSON (no se publica)
+js/fondo.js               el dibujo del fondo (raíces que crecen); cada página, su semilla
+build/build.mjs           mide las fotos, og 1200×630, les pone nombre y huella, y escribe dist/
+build/datos.test.mjs      los errores típicos al editar, y que se paran (npm test)
 scripts/scrape.py         trae proyectos nuevos del WordPress a work/ (+ scripts/webp.mjs)
 ```
 

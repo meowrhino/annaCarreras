@@ -78,7 +78,7 @@ work/
    guardes. Si alguna cosa està malament, en comptes de la web surt en blanc
    què és i on.
 4. A **Source Control**, escriu en una línia què has canviat ("trossets: text
-   nou") i **Commit**.
+   nou") i **Commit**. Si et pregunta si vols fer *stage* de tots els canvis, **Yes**.
 5. **Sync Changes** (el mateix botó blau).
 
 En 2 o 3 minuts és a la web. Per saber si ja hi és: a GitHub, al costat de
@@ -109,9 +109,13 @@ publicat; ✗ vermella, no s'ha publicat (punt 7).
 **Per treure'n un** de la web sense esborrar-lo, treu-lo d'aquesta llista: la
 carpeta es queda i no surt.
 
+**Si t'has equivocat amb una majúscula** al nom d'una carpeta o d'una foto (`Ganxillo`), git no
+veu el canvi a `ganxillo`: posa-li un altre nom (`ganxillo-1`), Commit i Sync, i després el bo.
+
 **Per amagar-ne un** però poder enviar-ne l'enllaç en privat, a la llista en
 comptes del nom posa `{ "project": "ganxillo", "visible": false }`. Té la seva
 pàgina (`annacarreras.com/ganxillo/`), però no surt a la portada ni a Google.
+(A GitHub sí que es veu, si la teva còpia és pública.)
 
 ---
 
@@ -165,6 +169,12 @@ pàgina (`annacarreras.com/ganxillo/`), però no surt a la portada ni a Google.
 | `["un", "dos"]` | una llista |
 | `{ "tweet": "https://twitter.com/…", "date": "2021-09-11", "text": "…", "photos": ["4", "5"] }` | un tuit |
 
+**L'ID d'un vídeo** és només el codi, no l'adreça sencera: de
+`youtube.com/watch?v=bNONmWUsA70`, `bNONmWUsA70`; de `vimeo.com/233722283`, `233722283`.
+
+Un **enllaç** porta l'adreça sencera (`https://…`) i va enganxat al text: `[text](https://…)`.
+A un altre projecte de la web, `[Trossets](/trossets)`.
+
 Per canviar l'ordre, mou els paràgrafs (amb la seva coma).
 
 ---
@@ -175,7 +185,7 @@ Per canviar l'ordre, mou els paràgrafs (amb la seva coma).
   una línia per cosa; si comença per l'any, l'any va a la seva columna) i
   `"upcoming"` (el que ve, a dalt de tot; buit, no surt).
 - `data/site.json`: `"name"`, `"description"` (el que surt a Google i en
-  compartir la portada), `"social"` (la pàgina Contact:
+  compartir la portada), `"email"` i `"social"` (la pàgina Contact:
   `{ "X": "https://x.com/carreras_anna" }`) i la llista de projectes.
 
 **El que surt a Google i en compartir**: el `title` i el primer paràgraf de
@@ -188,7 +198,9 @@ amb `name` i `description` de `site.json`.
 
 - Sempre per **imgToWeb**: `.webp`, numerades, a la mida justa.
 - Al JSON, per número i entre cometes: `"3"` és `img/3.webp`.
-- Per canviar-ne una, substitueix el fitxer amb el mateix número.
+- Per canviar-ne una, substitueix el fitxer amb el mateix número: tothom veurà la nova de seguida.
+- Per a la portada, com més gran millor: 2000 px d'ample, que surt a tota la pantalla.
+- Cap fitxer pot passar de **25 MB**: un vídeo més llarg, a Vimeo o YouTube.
 
 **Els vídeos i els gifs**, per **videoToWeb** amb *fotograma* i *numerar* marcats.
 Et dona `5.webm` (el vídeo) i `5.poster.webp` (la imatge que es veu mentre
@@ -216,8 +228,11 @@ missatges són en castellà; volen dir:
 - **"dice "7", y no hay ningún work/…/img/7.webp"**: una foto (o un vídeo,
   `7.webm`) que no hi és. Puja-la, o canvia el número. Si diu que hi ha un
   `.mp4`, passa'l per videoToWeb.
+- **"no es una marca que entienda"**: un `[[…]]` mal escrit. El missatge diu com van.
+- **"el enlace … no lleva a ningún sitio"**: li falta el `https://`, o el projecte no existeix.
+- **"Hay unas comillas curvas"**: has enganxat text de Word o del mòbil amb “ ” on van `"`.
 - **"lists dice "x", y no hay ningún work/x/project.json"**: el nom de la
   llista i el de la carpeta no són iguals.
 
-Arregla-ho, guarda, **Commit** i **Sync**: la boleta torna a verd i el correu
+Arregla-ho, guarda, **Commit** i **Sync**: la boleta torna a verd i l'avís
 es tanca sol. Si no surt, escriu-nos amb la captura de l'error.

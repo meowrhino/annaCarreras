@@ -7,13 +7,10 @@
 // página, se cambia el <main> y la dirección (pushState). Las de antes
 // (#/trossets) llevan a la nueva.
 //
-// Sin data-built es la vista previa (Live Server, sin build): lee los JSON,
-// los revisa con su esquema como el build, pinta con js/paginas.js (lo mismo
-// que escribe el build) y navega por #/ruta. Lo que esté mal sale en pantalla.
+// Sin data-built es la vista previa (Live Server, sin build): previa.js revisa
+// los JSON, pinta con js/paginas.js y navega por #/ruta.
 import { aparece } from './aparece.js';
 import { semilla } from './fondo.js';
-import { numeros, pagina, slugs } from './paginas.js';
-import { leerJSON, validar } from './validar.js';
 
 const BUILT = document.documentElement.hasAttribute('data-built');
 const BASE = new URL('./', document.baseURI).href;
@@ -100,84 +97,23 @@ addEventListener('scroll', () => { clearTimeout(quieto); quieto = setTimeout(() 
 let turno = 0;
 async function ve(ruta, push, y = 0) {
   const yo = ++turno;
+  clearTimeout(quieto);
   const url = BASE + (ruta ? encodeURIComponent(ruta) + '/' : '');
   try {
     const res = await fetch(url);
     if (!res.ok && res.status !== 404) throw new Error(res.status);
     const doc = new DOMParser().parseFromString(await res.text(), 'text/html');
     if (yo !== turno) return;
-    if (push) { clearTimeout(quieto); history.replaceState({ y: scrollY }, ''); history.pushState(null, '', url); }
+    if (push) { history.replaceState({ y: scrollY }, ''); history.pushState(null, '', url); }
     app.innerHTML = doc.getElementById('app').innerHTML;
     document.title = doc.title;
     marca(ruta, doc.body.dataset.page);
     anima();
     scrollTo(0, y);
+    app.focus({ preventScroll: true });   // el teclado y el lector de pantalla siguen en la página nueva
   } catch {
     location.href = url;   // sin red o algo raro: que cargue entera
   }
-}
-
-/* ---------- la vista previa: desde los JSON ---------- */
-
-let datos;
-async function lee() {
-  const get = async (path, schema) => {
-    const res = await fetch(BASE + path, { cache: 'no-store' });
-    if (!res.ok) throw new Error(`no encuentro ${path} (HTTP ${res.status})`);
-    const d = leerJSON(await res.text(), path);
-    const errors = validar(d, await (await fetch(BASE + `schema/${schema}.json`)).json(), path);
-    if (errors.length) throw new Error(errors.join('\n✗ '));
-    return d;
-  };
-  const [site, about] = await Promise.all([get('data/site.json', 'site'), get('data/about.json', 'about')]);
-  const projects = Object.fromEntries(await Promise.all(slugs(site).map(async (s) => [s, await get(`work/${s}/project.json`, 'project')])));
-  // El navegador no ve las carpetas: de cada número, se pide si hay foto o, si no, vídeo y fotograma.
-  const hay = async (f) => (await fetch(BASE + f, { method: 'HEAD', cache: 'no-store' })).ok;
-  const media = {}, faltan = [];
-  await Promise.all(Object.entries(projects).flatMap(([s, p]) => numeros(p).map(async ({ n, donde, video, portada }) => {
-    const f = `work/${s}/img/${n}`;
-    const h = media[`${s}/${n}`] = (await hay(`${f}.webp`)) && !video ? { webp: true } : { webp: false, webm: await hay(`${f}.webm`), poster: await hay(`${f}.poster.webp`) };
-    const de = `work/${s}/project.json: ${donde} dice "${n}", y no hay ningún`;
-    if (video && !h.webm) faltan.push(`${de} ${f}.webm (videoToWeb)`);
-    else if (!h.webp && !h.webm) faltan.push(`${de} ${f}.webp (ni ${n}.webm, si es un vídeo)`);
-    else if (portada && !h.webp && !h.poster) faltan.push(`work/${s}/project.json: "cover" es el vídeo ${n}.webm y le falta su fotograma ${f}.poster.webp (videoToWeb, con «fotograma»)`);
-  })));
-  if (faltan.length) throw new Error(faltan.join('\n✗ '));
-  return { site, about, projects, media };
-}
-
-async function pinta() {
-  const ruta = rutaHash();
-  try {
-    datos ??= await lee();
-    const p = pagina(ruta, datos);
-    if (!p) throw new Error(`no hay ninguna página "${ruta}": ni about, ni contact, ni un proyecto de data/site.json → lists`);
-    document.querySelector('.site-tagline').textContent = datos.site.description;
-    app.innerHTML = p.html;
-    document.title = p.title;
-    marca(ruta, p.page);
-    anima();
-    // el navegador no ve el disco: una foto que no está se sabe al pedirla
-    app.querySelectorAll('img, video').forEach((m) => {
-      m.addEventListener('error', () => avisa(`no hay ningún ${m.getAttribute('src')}: revisa el número en work/${m.getAttribute('src').split('/')[1]}/project.json`), { once: true });
-      m.loading = 'eager';
-    });
-  } catch (e) {
-    avisa(e.message);
-  }
-  scrollTo(0, 0);
-}
-
-function avisa(msg) {
-  let box = document.getElementById('errores');
-  if (!box) {
-    box = document.createElement('pre');
-    box.id = 'errores';
-    box.style.cssText = 'position:fixed;inset:0;z-index:99999;margin:0;padding:2rem;overflow:auto;white-space:pre-wrap;background:#fff;color:#000;font:15px/1.5 monospace';
-    box.textContent = 'esto no se publicaría:\n\n\narréglalo, guarda, y la página se recarga sola.\n';
-    document.body.append(box);
-  }
-  box.firstChild.insertData(box.textContent.lastIndexOf('\narréglalo'), `✗ ${msg}\n`);
 }
 
 /* ---------- los clics ---------- */
@@ -188,7 +124,8 @@ document.addEventListener('click', (e) => {
   const ruta = rutaDe(a.href);
   if (ruta == null) return;
   e.preventDefault();
-  if (BUILT) ve(ruta, true);
+  if (BUILT && ruta === rutaDe(location.href)) scrollTo(0, 0);   // ya estás aquí
+  else if (BUILT) ve(ruta, true);
   else location.hash = '#/' + ruta;
 });
 
@@ -198,7 +135,7 @@ if (BUILT) {
   addEventListener('popstate', (e) => ve(rutaDe(location.href) ?? '', false, e.state?.y));
   semilla(rutaDe(location.href) ?? '');
   anima();
+  if (history.state?.y) scrollTo(0, history.state.y);   // al recargar, donde estabas
 } else {
-  addEventListener('hashchange', pinta);
-  pinta();
+  import('./previa.js').then((m) => m.arranca({ app, rutaHash, marca, anima }));
 }

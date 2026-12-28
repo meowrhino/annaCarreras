@@ -32,8 +32,9 @@ Cuando falla, la web se queda como estaba. Para arreglarlo:
      ffmpeg igual que videoToWeb: VP8; gif, modo loop): `3.webm` + `3.poster.webp`.
    - "cover es el vídeo … y le falta su fotograma": la portada necesita
      `N.poster.webp`; en el resto el fotograma es opcional.
-   - "no es una marca que entienda": un párrafo `[[…]]` mal escrito; el
-     mensaje lleva las que hay.
+   - "no es una marca que entienda", "el enlace … no lleva a ningún sitio": un
+     `[[…]]` o un enlace mal escritos; el mensaje dice cómo van.
+   - "pesa … MB, y no puede pasar de 25": Cloudflare no lo publicaría.
    - "lists dice …, y no hay ningún work/…/project.json": el slug de
      `data/site.json` → `lists` y el nombre de la carpeta no son iguales.
 4. **Comprueba**: `node build/build.mjs` sin ✗ (los ⚠ no paran nada).

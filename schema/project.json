@@ -8,8 +8,8 @@
   "properties": {
     "$schema": { "type": "string" },
     "_": { "type": "string" },
-    "title": { "type": "string", "description": "El nombre, corto: sale en la portada, en la página del proyecto y en Google." },
-    "year": { "type": "number", "minimum": 1990, "description": "El año: ordena el «más nuevo · más viejo» y sale al lado del título." },
+    "title": { "type": "string", "minLength": 1, "description": "El nombre, corto: sale en la portada, en la página del proyecto y en Google." },
+    "year": { "type": "number", "minimum": 1990, "description": "El año, sin comillas: sale al lado del título. El orden de los proyectos es el de la lista de data/site.json." },
     "medium": { "type": "array", "items": { "type": "string" }, "description": "El soporte, sale al lado del año: [\"installation\", \"generative\"]." },
     "line": { "type": "string", "description": "Una frase bajo el título. Sin este campo, nada." },
     "description": { "type": "string", "description": "Lo que sale en Google y al compartir. Sin este campo, el primer párrafo de «text»." },

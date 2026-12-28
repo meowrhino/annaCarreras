@@ -510,7 +510,7 @@ def to_house(p, num):
                 tw["photos"] = [num(m["src"]) for m in b["media"]]
             text.append(tw)
         else:
-            text.append("[[iframe:%s]]" % b["url"])
+            text.append("[%s](%s)" % (b["url"], b["url"]))
     out["text"] = text
     rows = [{"role": f["label"], "name": md(f["html"])} for f in p.get("facts", [])]
     rows += [{"role": c["label"], "name": md(c["html"])} for c in p["credits"] if c["label"]]

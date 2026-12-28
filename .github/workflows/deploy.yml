@@ -26,6 +26,13 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: '22' }
       - run: npm ci   # sharp: las imagenes para compartir (og:image)
+      # las imagenes para compartir, de una vez para otra: el build solo rehace
+      # las de fotos nuevas o cambiadas (por su huella)
+      - uses: actions/cache@v4
+        with:
+          path: .cache
+          key: imagenes-${{ hashFiles('work/**/img/**', 'build/build.mjs') }}
+          restore-keys: imagenes-
       # lo que dice el build va tambien a build.log: si falla, sale en un issue
       - run: node build/build.mjs 2>&1 | tee build.log
         shell: bash

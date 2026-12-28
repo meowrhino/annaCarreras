@@ -13,10 +13,10 @@
 
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { dirname, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { esc, numeros, pagina, RESERVADAS, slugs, visibles } from '../js/paginas.js';
-import { leerJSON, validar } from '../js/validar.js';
+import { cargar } from '../js/datos.js';
+import { esc, pagina, slugs, visibles } from '../js/paginas.js';
 import { icono } from '../js/icono.js';
 
 const ROOT = resolve(fileURLToPath(import.meta.url), '../..');
@@ -26,50 +26,26 @@ const fail = (msg) => { console.error(`\n✗ ${msg}\n\nNo se ha publicado nada: 
 
 /* ---------- leer y revisar ---------- */
 
-const read = (rel) => {
-  if (!existsSync(at(rel))) fail(`no encuentro ${rel}`);
-  try { return leerJSON(readFileSync(at(rel), 'utf8'), rel); } catch (e) { fail(e.message); }
+// el disco, para js/datos.js. Los nombres se miran en la lista de la carpeta: en un
+// Mac existsSync da por buena 2.WEBP al pedir 2.webp, y al publicar no estaría.
+const listas = {};
+const hay = (rel) => {
+  const dir = dirname(rel);
+  return (listas[dir] ??= existsSync(at(dir)) ? readdirSync(at(dir)) : []).includes(basename(rel));
 };
-const schema = (t) => JSON.parse(readFileSync(at('schema', `${t}.json`), 'utf8'));
-const site = read('data/site.json');
-const about = read('data/about.json');
-const errors = [...validar(site, schema('site'), 'data/site.json'), ...validar(about, schema('about'), 'data/about.json')];
-const order = errors.length ? [] : slugs(site);   // todos, también los ocultos
-const projects = {};
+const { site, about, projects, media, errores } = await cargar({ hay, lee: (rel) => hay(rel) ? readFileSync(at(rel), 'utf8') : null });
+if (errores.length) fail(errores.join('\n✗ '));
+const order = slugs(site);   // todos, también los ocultos
 const used = {};   // la imagen quieta de cada número que se usa: "slug/3" → su .webp o su .poster.webp
-const media = {};  // qué hay de cada número: { webp, webm, poster }
-for (const slug of order) {
-  const rel = `work/${slug}/project.json`;
-  if (projects[slug]) { errors.push(`data/site.json: "${slug}" está dos veces en "lists"`); continue; }
-  if (RESERVADAS.includes(slug)) { errors.push(`data/site.json: un proyecto no se puede llamar "${slug}" (es otra página de la web): cambia el nombre de su carpeta`); continue; }
-  if (!existsSync(at(rel))) { errors.push(`data/site.json: "lists" dice "${slug}", y no hay ningún ${rel}`); continue; }
-  const p = projects[slug] = read(rel);
-  const before = errors.length;
-  errors.push(...validar(p, schema('project'), rel));
-  if (errors.length > before) continue;
-  // una marca [[…]] mal escrita
-  p.text.forEach((t, i) => {
-    const m = typeof t === 'string' && /^\[\[([\s\S]+)\]\]$/.exec(t.trim());
-    const head = m && m[1].split(' | ')[0].trim();
-    if (m && !/^(video|youtube|vimeo|iframe):/.test(head) && !/^\d+( \d+)*$/.test(head))
-      errors.push(`${rel}: "text" (el párrafo ${i + 1}): "${t}" no es una marca que entienda. Fotos o vídeos en bucle: [[3]] o [[3 4 5]]; un vídeo con sonido: [[video:5]]; [[youtube:ID | título]], [[vimeo:ID | título]]`);
-  });
-  // cada foto o vídeo que nombra, en su img/: N.webp, o N.webm de videoToWeb (con
-  // su fotograma N.poster.webp, que solo hace falta si es la portada)
-  const files = existsSync(at('work', slug, 'img')) ? readdirSync(at('work', slug, 'img')) : [];
-  const has = (f) => files.includes(f);
-  for (const { n, donde, video, portada } of numeros(p)) {
-    const h = media[`${slug}/${n}`] = { webp: has(`${n}.webp`), webm: has(`${n}.webm`), poster: has(`${n}.poster.webp`) };
-    const falta = (f) => `${rel}: ${donde} dice "${n}", y no hay ningún work/${slug}/img/${f}`;
-    if (has(`${n}.mp4`) && !h.webm) errors.push(`${falta(`${n}.webm`)}: hay un ${n}.mp4, pásalo por videoToWeb (https://meowrhino.github.io/videoToWeb/), que da ${n}.webm y ${n}.poster.webp`);
-    else if (video && !h.webm) errors.push(falta(`${n}.webm`));
-    else if (!h.webp && !h.webm) errors.push(`${falta(`${n}.webp`)} (ni ${n}.webm, si es un vídeo)`);
-    else if (portada && !h.webp && !h.poster) errors.push(`${rel}: "cover" es el vídeo ${n}.webm y le falta su fotograma work/${slug}/img/${n}.poster.webp: la portada y la imagen al compartir son una foto. Sale de videoToWeb, con «fotograma» marcado`);
-    const quieta = h.webp ? `${n}.webp` : h.poster ? `${n}.poster.webp` : null;
-    if (quieta) used[`${slug}/${n}`] = at('work', slug, 'img', quieta);
+for (const [key, h] of Object.entries(media)) {
+  const [slug, n] = key.split('/');
+  if (h.webp || h.poster) used[key] = at('work', slug, 'img', h.webp ? `${n}.webp` : `${n}.poster.webp`);
+  // Cloudflare no publica un fichero de más de 25 MiB, y lo dice en su panel, no en el issue
+  for (const ext of ['webp', 'webm']) {
+    const rel = `work/${slug}/img/${n}.${ext}`;
+    if (h[ext] && statSync(at(rel)).size > 25 * 1024 * 1024) errores.push(`${rel} pesa ${Math.round(statSync(at(rel)).size / 1048576)} MB, y no puede pasar de 25: sácalo más corto o más pequeño de videoToWeb, o súbelo a Vimeo y pon [[vimeo:ID]]`);
   }
 }
-if (errors.length) fail(errors.join('\n✗ '));
 for (const d of readdirSync(at('work'))) {
   if (existsSync(at('work', d, 'project.json')) && !projects[d]) console.warn(`⚠ work/${d} no está en data/site.json → lists: no se publica`);
 }
@@ -86,10 +62,12 @@ const INDEX = !github && !!site.url;
 
 /* ---------- las fotos, con sharp: medidas y la imagen al compartir ---------- */
 
+if (errores.length) fail(errores.join('\n✗ '));
 let sharp = null;
 try { sharp = (await import('sharp')).default; } catch (e) {
   console.warn(`⚠ sin sharp (${e.code || e.message}): sin medidas de las fotos ni imagen al compartir. Se arregla con: npm ci`);
 }
+const huella = (f) => createHash('sha1').update(readFileSync(f)).digest('hex');
 const sizes = {};
 const ogs = new Map();
 if (sharp) {
@@ -97,25 +75,44 @@ if (sharp) {
     try {
       const m = await sharp(file).metadata();
       sizes[key] = [m.width, m.pageHeight || m.height];
-    } catch (e) { console.warn(`⚠ ${file.slice(ROOT.length + 1)}: sharp no la puede leer (${e.message})`); }
+    } catch { errores.push(`${file.slice(ROOT.length + 1)} no se puede abrir: está estropeada, vuelve a sacarla de imgToWeb`); }
   }
+  if (errores.length) fail(errores.join('\n✗ '));
   for (const slug of order.filter((s) => projects[s].cover)) {
     const src = used[`${slug}/${projects[slug].cover}`];
-    const cached = at('.cache', 'og', `${slug}.jpg`);
+    // vale mientras la foto sea la misma: su huella va al lado (por fecha no, que
+    // el checkout de la Action las pone todas a hoy)
+    const cached = at('.cache', 'og', `${slug}.jpg`), h = huella(src);
     try {
-      if (!(existsSync(cached) && statSync(cached).mtimeMs >= statSync(src).mtimeMs)) {
+      if (!(existsSync(cached) && existsSync(`${cached}.sha1`) && readFileSync(`${cached}.sha1`, 'utf8') === h)) {
         mkdirSync(dirname(cached), { recursive: true });
         await sharp(src).resize(1200, 630, { fit: 'cover' }).flatten({ background: '#efede8' }).jpeg({ quality: 85, mozjpeg: true }).toFile(cached);
+        writeFileSync(`${cached}.sha1`, h);
       }
       ogs.set(slug, cached);
     } catch (e) { console.warn(`⚠ work/${slug}: no sale la imagen al compartir (${e.message})`); }
   }
 }
-const ogUrl = (slug) => !slug ? '' : ogs.has(slug) ? `${SITE}/og/${slug}.jpg` : used[`${slug}/${projects[slug].cover}`] ? `${SITE}/${used[`${slug}/${projects[slug].cover}`].slice(ROOT.length + 1)}` : '';
+
+/* Cómo se publica cada foto o vídeo de img/: 3.webp sale como
+   trossets-anna-carreras-3.webp (el nombre, para Google Imágenes) y con ?v=<huella>,
+   para que al cambiarla por otra con el mismo número nadie vea la de antes. En el
+   repo se queda el número. */
+const marca = site.name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+const nombre = (rel) => rel.replace(/^work\/([^/]+)\/img\/(?=\d+\.)/, (m, slug) => `${m}${slug}-${marca}-`);
+const publicadas = {};   // la ruta en el repo → la publicada, con su ?v=
+const publica = (rel) => (publicadas[rel] ??= `${nombre(rel)}?v=${huella(at(rel)).slice(0, 8)}`);
+
+const ogUrl = (slug) => {
+  if (!slug) return '';
+  if (ogs.has(slug)) return `${SITE}/og/${slug}.jpg?v=${huella(ogs.get(slug)).slice(0, 8)}`;
+  const f = used[`${slug}/${projects[slug].cover}`];
+  return f ? `${SITE}/${publica(f.slice(ROOT.length + 1))}` : '';
+};
 
 /* ---------- las páginas ---------- */
 
-const datos = { site, about, projects, sizes, media };
+const datos = { site, about, projects, sizes, media, publica };
 
 /* ?v=<hash> a css/ y js/: tras publicar, nadie se queda con el CSS o el JS
    viejos junto al HTML nuevo (Pages los guarda 10 min, Cloudflare 1 h, por
@@ -123,6 +120,9 @@ const datos = { site, about, projects, sizes, media };
 const hash = createHash('sha1');
 for (const d of ['css', 'js']) for (const f of readdirSync(at(d)).sort()) hash.update(f).update(readFileSync(at(d, f)));
 const V = `?v=${hash.digest('hex').slice(0, 8)}`;
+// lo que la web construida no usa: revisar y pintar ya lo ha hecho el build
+const SOLO_PREVIA = ['previa.js', 'datos.js', 'paginas.js', 'validar.js'];
+const WEB = readdirSync(at('js')).filter((f) => f.endsWith('.js') && !SOLO_PREVIA.includes(f));
 const TEMPLATE = readFileSync(at('index.html'), 'utf8');
 function swap(html, find, replace) {
   if (!find.test(html)) fail(`no encuentro ${find} en index.html: el build lo necesita para escribir las páginas.`);
@@ -139,6 +139,8 @@ function page(ruta, { robots } = {}) {
   html = swap(html, /(<meta charset="utf-8">)/, `$1\n<base href="${BASE}/">`);
   html = swap(html, /(href="css\/style\.css)(")/, `$1${V}$2`);
   html = swap(html, /(src="js\/app\.js)(")/, `$1${V}$2`);
+  // los módulos que importa app.js, pedidos ya: si no, el navegador los descubre de uno en uno
+  html = swap(html, /(?=<\/head>)/, WEB.map((f) => `<link rel="modulepreload" href="js/${f}${V}">\n`).join(''));
   html = swap(html, /<title>[^<]*<\/title>/, `<title>${esc(p.title)}</title>`);
   for (const [re, v] of [
     [/(<meta name="description" content=")[^"]*(")/, cut(p.description)],
@@ -152,19 +154,18 @@ function page(ruta, { robots } = {}) {
   ]) html = swap(html, re, (_, a, b) => `${a}${esc(v)}${b}`);
   html = swap(html, new RegExp(`(data-nav="${nav}")`), '$1 aria-current="page"');
   html = swap(html, /<body>/, `<body data-page="${p.page}">`);
-  return swap(html, /<main id="app"><\/main>/, () => `<main id="app">${p.html}</main>`);
+  return swap(html, /<main id="app" tabindex="-1"><\/main>/, () => `<main id="app" tabindex="-1">${p.html}</main>`);
 }
 
 /* ---------- escribir dist/ ---------- */
 
 rmSync(OUT, { recursive: true, force: true });
 mkdirSync(OUT, { recursive: true });
-for (const f of ['css', 'js', 'fonts', '_headers']) cpSync(at(f), join(OUT, f), { recursive: true, filter: (x) => !x.endsWith('.DS_Store') });
-for (const f of readdirSync(join(OUT, 'js'))) {
+for (const f of ['css', 'js', 'fonts', '_headers']) cpSync(at(f), join(OUT, f), { recursive: true, filter: (x) => !['.DS_Store', ...SOLO_PREVIA].includes(basename(x)) });
+for (const f of WEB) {
   const js = join(OUT, 'js', f);
   writeFileSync(js, readFileSync(js, 'utf8').replace(/(from\s+'\.\/[\w-]+\.js)'/g, `$1${V}'`));
 }
-for (const slug of order) if (existsSync(at('work', slug, 'img'))) cpSync(at('work', slug, 'img'), join(OUT, 'work', slug, 'img'), { recursive: true, filter: (x) => !x.endsWith('.DS_Store') });
 mkdirSync(join(OUT, 'og'), { recursive: true });
 for (const [slug, cached] of ogs) cpSync(cached, join(OUT, 'og', `${slug}.jpg`));
 
@@ -173,11 +174,16 @@ for (const ruta of rutas) {
   mkdirSync(join(OUT, ruta), { recursive: true });
   writeFileSync(join(OUT, ruta, 'index.html'), page(ruta));
 }
+// las fotos y los vídeos que salen en alguna página, y ninguno más
+for (const rel of Object.keys(publicadas)) cpSync(at(rel), join(OUT, nombre(rel)), { recursive: true });
 // una dirección que no existe: 404, con todos los proyectos para seguir
 writeFileSync(join(OUT, '404.html'), page('', { robots: 'noindex' }));
+// las direcciones, y de cada proyecto sus fotos, para Google Imágenes
+const fotos = (slug) => Object.keys(used).filter((k) => k.startsWith(`${slug}/`))
+  .map((k) => `<image:image><image:loc>${SITE}/${publica(used[k].slice(ROOT.length + 1))}</image:loc></image:image>`).join('');
 writeFileSync(join(OUT, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${rutas.filter((r) => !order.includes(r) || visibles(site).includes(r)).map((r) => `  <url><loc>${SITE}/${r ? encodeURIComponent(r) + '/' : ''}</loc></url>`).join('\n')}
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+${rutas.filter((r) => !order.includes(r) || visibles(site).includes(r)).map((r) => `  <url><loc>${SITE}/${r ? encodeURIComponent(r) + '/' : ''}</loc>${fotos(r)}</url>`).join('\n')}
 </urlset>
 `);
 writeFileSync(join(OUT, 'robots.txt'), INDEX ? `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n` : 'User-agent: *\nDisallow: /\n');

@@ -21,20 +21,21 @@ nueva **todo lo que no esté en `work/` deja de existir**. Por eso, antes del tr
 una reunión para decidir esto. Lo que hay que llevar:
 
 **Lo que se pierde del WordPress** (hoy la web nueva enlaza ahí):
-- [ ] **El PDF de la tesi** (`tesi`, "tesi pdf paper"): `/phd/TESI_art_generatiu_complexitat_Anna_Carreras.pdf`.
-      ¿Lo traemos a `work/tesi/` (un enlace a `work/tesi/tesi.pdf`), o lo sube a otro sitio (su
-      universidad, TDX)? Mirar cuánto pesa: más de 25 MiB no cabe en Cloudflare.
+- [x] **El PDF de la tesi**: pesa 202 MB, no cabe ni en Cloudflare (25 MiB) ni en GitHub (100 MB).
+      El enlace va a TDX, que ya la tiene: `https://www.tdx.cat/handle/10803/690406`.
 - [ ] **Trossets prints** (`trossets`, "purchase" y "order your print here"): `/trossets-prints/`.
       ¿Sigue vendiendo las copias? ¿Adónde lleva el enlace: una tienda, su correo, nada?
-- [ ] **Constelations** (en el CV, `data/about.json`): `/constelations/`. Además el enlace está
-      vacío (`[ ](…)`, sin texto: no se ve). ¿Se trae como proyecto, se enlaza a otra cosa o se quita?
+- [ ] **Constelations** (`/constelations/`, en el CV sin enlace): ¿se trae como proyecto?
+- [ ] **Las otras páginas** del WordPress: `/publications/`, `/writing/`, `/shipping/`,
+      `/morena-hand-carved-prints/`. ¿Se traen, o se pierden?
 - [ ] **Qué proyectos más quiere**: la web nueva tiene 13 de ~103 posts. Que traiga la lista
       (los slugs del WordPress); se traen con `python3 scripts/scrape.py <slug…>` (README).
 - [ ] **Una copia del WordPress entero**, por si acaso: *Herramientas → Exportar* y la carpeta
       `wp-content/uploads` (que la baje ella o quien le lleve el hosting).
 
 **El dominio y el correo**:
-- [ ] **¿Dónde está registrado `annacarreras.com` y quién tiene acceso** a sus DNS?
+- [ ] Los DNS y el correo están en **cdmon** (`ns1.cdmon.net`, MX `mail.annacarreras.com`; mirado el
+      2026-12-28). ¿Tiene ella el acceso? Si se da de baja el hosting, ¿se queda el correo?
 - [ ] **El correo `hola@annacarreras.com`** (sale en My City My Playground): ¿va con el dominio?
       Al pasar los DNS a Cloudflare hay que copiar los registros **MX** (y SPF/DKIM) tal cual,
       o se queda sin correo. Que diga quién le da el correo (el hosting del WordPress, Google…).
@@ -97,6 +98,8 @@ siguen valiendo para los que se traen.
 
 ## 4. Comprobar en su dominio
 
+- [ ] `http://` salta a `https://`: en su Cloudflare, *SSL/TLS → Edge Certificates → Always Use HTTPS*;
+      `curl -sI http://www.annacarreras.com/` tiene que dar 301.
 - [ ] La portada, un proyecto, `/about/` y `/contact/`; de un proyecto a otro sin que
       el dibujo del fondo se corte, y el botón de atrás.
 - [ ] Un vídeo de arriba se reproduce al clicar (Vimeo o YouTube).

@@ -19,8 +19,11 @@ export function leerJSON(texto, rel) {
       || busca(/,\s*[\]}]/) || busca(/[\d"\]}]\s*\n\s*["{[]/);
     // "Expected ','": Node se da cuenta en la línea siguiente; la coma falta al final de la anterior
     if (/Expected ','/.test(e.message) && linea > 1 && !/,\s*$/.test(texto.split("\n")[linea - 2])) linea--;
+    // unas comillas de Word o del móvil haciendo de comillas del JSON
+    const curvas = texto.split("\n").findIndex((l) => /^\s*[“”]|[:[,]\s*[“”]|[^\\"][“”]\s*[,:\]]?\s*$/.test(l.replace(/"(?:[^"\\]|\\.)*"/g, '""'))) + 1;
+    if (curvas) linea = curvas;
     const err = new Error(`${rel} no es un JSON válido${linea ? `, línea ${linea}:\n    ${texto.split("\n")[linea - 1]?.trim()}` : ""}\n`
-      + `  Casi siempre es una coma: que falta entre dos cosas, o que sobra después de la última. O unas comillas sin cerrar.`);
+      + (curvas ? `  Hay unas comillas curvas (“ ”): en un JSON van rectas (").` : `  Casi siempre es una coma: que falta entre dos cosas, o que sobra después de la última. O unas comillas sin cerrar.`));
     err.json = true;
     throw err;
   }
@@ -29,7 +32,7 @@ export function leerJSON(texto, rel) {
 /** Lo que dice schema/<tipo>.json, comprobado también aquí (de oriol, con
     patternProperties de almarbra): lo que VS Code subraya en rojo, el build lo
     para y la vista previa lo enseña. Solo lo que usan esos esquemas (type, enum,
-    pattern, required, properties, additionalProperties, items, maxItems, minimum,
+    pattern, required, properties, additionalProperties, items, minItems, maxItems, minLength, minimum,
     anyOf y $ref a sus $defs). Devuelve los errores, en castellano, o [] si está bien. */
 export function validar(dato, esquema, fichero) {
   const TIPO = { string: 'un texto entre comillas', number: 'un número', boolean: 'true o false',
@@ -53,7 +56,9 @@ export function validar(dato, esquema, fichero) {
     if (s.enum && !s.enum.includes(v)) e.push(`${donde}: "${v}" no vale; tiene que ser ${s.enum.map(x => `"${x}"`).join(', ')}`);
     if (s.pattern && typeof v === 'string' && !new RegExp(s.pattern).test(v)) e.push(`${donde}: "${v}" no tiene la forma que toca${pista}`);
     if (s.minimum != null && typeof v === 'number' && v < s.minimum) e.push(`${donde} tiene que ser ${s.minimum} o más`);
+    if (s.minLength && typeof v === 'string' && v.trim().length < s.minLength) e.push(`${donde} está vacío${pista}`);
     if (Array.isArray(v)) {
+      if (s.minItems && v.length < s.minItems) e.push(`${donde} está vacío: tiene que haber al menos ${s.minItems}`);
       if (s.maxItems != null && v.length > s.maxItems) e.push(`${donde}: como mucho ${s.maxItems}`);
       if (s.items) v.forEach((x, i) => e.push(...mirar(x, s.items, [...camino, String(i + 1)])));
     } else if (tipo(v) === 'object') {

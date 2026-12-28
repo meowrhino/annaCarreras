@@ -8,9 +8,10 @@
   "properties": {
     "$schema": { "type": "string" },
     "_": { "type": "string" },
-    "name": { "type": "string", "description": "El nombre: el título de la web en Google y en la pestaña." },
+    "name": { "type": "string", "minLength": 1, "description": "El nombre: el título de la web en Google y en la pestaña." },
     "description": { "type": "string", "description": "Lo que sale en Google y al compartir la portada." },
     "url": { "type": ["string", "null"], "pattern": "^https://[^/]+$", "description": "El dominio, \"https://www.annacarreras.com\". null hasta tenerlo: entonces Google no la indexa." },
+    "email": { "type": "string", "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$", "description": "El correo, arriba en la página Contact. Sin este campo, no sale." },
     "social": { "type": "object", "additionalProperties": { "type": "string", "pattern": "^https://" }, "description": "La página Contact: { \"X\": \"https://x.com/…\" }, la palabra y la dirección entera." },
     "lists": {
       "type": "object",
@@ -25,6 +26,7 @@
             "name": { "type": "string" },
             "projects": {
               "type": "array",
+              "minItems": 1,
               "description": "Los proyectos que salen, en orden (del más nuevo al más viejo): el nombre de su carpeta en work/. Uno que no está aquí no sale.",
               "items": {
                 "anyOf": [
