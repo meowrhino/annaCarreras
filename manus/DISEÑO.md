@@ -23,16 +23,18 @@ pruebas anteriores (01–09, Rajoles incluida) están archivadas en
 - **Papel claro y tinta negra.** Nada de tema oscuro ni cajas: el contenido
   va directo sobre el fondo.
 - **Fondo**: un dibujo que se hace en directo
-  ([`js/fondo.js`](../js/fondo.js)). Unas puntas siguen un campo de flujo (un
-  ruido suave que deriva con el tiempo), se ramifican y mueren, y lo que
-  dibujan se borra a los 12 s. Nunca está quieto. Al pasar el ratón o el dedo
-  nacen puntas nuevas. El canvas no recibe clics: no hay «guardar imagen».
+  ([`js/fondo.js`](../js/fondo.js)). Son raíces: nacen gruesas en los bordes de
+  la pantalla, se mecen con un campo de flujo (un ruido suave que deriva con
+  el tiempo), se afinan, se ramifican y se paran al encontrarse con otra. Lo
+  dibujado se borra a los 12 s: nunca está quieto. Las que pasan cerca del
+  ratón o del dedo se tuercen hacia él. El canvas no recibe clics: no hay «guardar imagen».
   El pie enseña `seed · iteration` y clicarlo vuelve a tirar (se ve que es
   código, vocabulario de su tesis).
 - **Una pieza para toda la web, con un carácter por proyecto** (punto 5, las
   dos cosas a la vez): la semilla es la página. Cada proyecto dibuja distinto
-  (remolinos grandes o pequeños, en curva o en ángulos rectos, más o menos
-  grueso), y siempre igual para el mismo proyecto.
+  (cuánto se ondulan, cuánto se ramifican, lo deprisa que crecen) y «draw
+  again» no le cambia el carácter. Solo Trossets va en ángulos rectos, como
+  sus piezas (manu, 2026-12-28: antes salía por sorteo en seis páginas).
 - **Portada** (v3ga + thrumotion): el nombre enorme sobre media pantalla de
   dibujo, y debajo todas las portadas a sangre, con el título y el año encima
   en blanco invertido. Dos columnas 16:10 en ordenador; una en vertical
@@ -48,7 +50,7 @@ pruebas anteriores (01–09, Rajoles incluida) están archivadas en
   lectura (proyecto y about). En los márgenes, entero.
 - Tipografía: Instrument Sans 400 y 500, woff2 propias en `fonts/`.
 - Ligero: un canvas 2D, ~30 pasos por segundo, puntas según el tamaño de la
-  pantalla (16 a 50). Se para con la pestaña oculta. Sin
+  pantalla (24 a 60). Se para con la pestaña oculta. Sin
   `prefers-reduced-motion` (receta, 2026-10-29): con «reducir movimiento» se
   veía quieto.
 

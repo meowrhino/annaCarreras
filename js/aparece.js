@@ -3,7 +3,7 @@
 // página en su sitio de la pantalla y lo recorre hacia atrás, hasta salir de la
 // pantalla: cuantos más pasos, más lejos está de donde entra la corriente, y
 // más tarde aparece. Y llega desde aguas arriba, en la dirección del campo
-// (en un proyecto «recto», en horizontal o en vertical). Al cargar, al cambiar
+// (en Trossets, en horizontal o en vertical). Al cargar, al cambiar
 // de página y al bajar con el scroll, cada pieza la primera vez que se ve.
 //
 // Sin JS no se esconde nada: <html class="js"> lo pone el <head>, y el CSS deja
@@ -17,10 +17,10 @@ const ESPERA = 650;     // ms: lo más tarde que empieza una pieza
 const VIENE = 22;       // px desde los que llega
 
 // Cuántos pasos de corriente hay entre el borde de la pantalla y (x, y).
-function remonta(x, y, t) {
+function remonta(x, y) {
   let n = 0;
   while (n < PASOS && x > 0 && y > 0 && x < innerWidth && y < innerHeight) {
-    const a = corriente(x, y, t);
+    const a = corriente(x, y);
     x -= Math.cos(a) * PASO; y -= Math.sin(a) * PASO;
     n++;
   }
@@ -28,11 +28,10 @@ function remonta(x, y, t) {
 }
 
 const ve = new IntersectionObserver((entradas) => {
-  const t = performance.now();
   const piezas = entradas.filter((e) => e.isIntersecting).map(({ target, boundingClientRect: r }) => {
     ve.unobserve(target);
     const x = r.left + r.width / 2, y = Math.min(r.top + r.height / 2, innerHeight - 1);
-    return { el: target, a: corriente(x, y, t), n: remonta(x, y, t) };
+    return { el: target, a: corriente(x, y), n: remonta(x, y) };
   });
   if (!piezas.length) return;
   // lo que entra a la vez (al cargar, o varias al hacer scroll) se reparte el tiempo;

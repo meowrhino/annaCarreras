@@ -13,10 +13,10 @@ const azar = (a) => () => {
 const hash = (s) => [...s].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619), 2166136261) >>> 0;
 const suave = (t) => t * t * (3 - 2 * t);
 
-// El carácter sale de la semilla; la iteración solo cambia la tirada.
-// Devuelve el azar (para seguir tirando), el carácter y el rumbo en cada punto.
+// El carácter y el campo salen de la semilla; la iteración solo cambia la tirada.
+// Devuelve el azar de esa tirada, el carácter, el ruido y el rumbo en cada punto.
 export function campo(texto, iteracion = 1) {
-  const rnd = azar(hash(texto) + iteracion);
+  const rnd = azar(hash(texto) + 1);
   // Ruido de valor en 3D (x, y, tiempo) a partir de una tabla barajada. Entre 0 y 1.
   const tabla = new Uint8Array(512);
   for (let i = 0; i < 256; i++) tabla[i] = i;
@@ -36,13 +36,13 @@ export function campo(texto, iteracion = 1) {
     rizo: 1 + rnd() * 2.5,                 // cuánto gira el campo (vueltas)
     deriva: 1 / (40000 + rnd() * 80000),   // cuánto cambia el campo con el tiempo
     rama: .004 + rnd() * .02,              // probabilidad de ramificar por paso
-    recto: rnd() < .35,                    // ángulos rectos (circuito) o curva libre
-    vida: 150 + rnd() * 450,               // pasos que vive una punta
+    recto: texto === 'trossets',           // ángulos rectos, como las piezas de Trossets; las demás, curva
+    vida: 150 + (rnd(), rnd()) * 450,      // pasos que vive una punta (el primer número se tira: cambiarlo cambia el dibujo de cada página)
     grueso: .9 + rnd() * 1,
   };
   const rumbo = (x, y, t) => {
     const a = (ruido(x * c.escala, y * c.escala, t * c.deriva) - .5) * Math.PI * 2 * c.rizo;
     return c.recto ? Math.round(a / (Math.PI / 2)) * Math.PI / 2 : a;
   };
-  return { rnd, c, rumbo };
+  return { rnd: azar(hash(texto) + iteracion * 7919), c, ruido, rumbo };
 }
